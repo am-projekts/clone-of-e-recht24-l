@@ -19,5 +19,7 @@ export type LegalDocument = {
   title: string;
   lastUpdated: string;
   intro: string;
+  /** Full HTML text from the eRecht24 API. When set, it replaces the structured sections. */
+  html?: string;
   sections: LegalSection[];
 };

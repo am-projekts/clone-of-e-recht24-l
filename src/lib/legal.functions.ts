@@ -1,20 +1,24 @@
 // Thin server-function wrappers exposing the legal content as an API.
-// Keep this file free of runtime helpers — those live in legal.server.ts.
+// Keep this file free of runtime helpers — those live in *.server.ts modules.
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { getDatenschutz, getImpressum } from "./legal.server";
+import { resolveLegalDocument } from "./legal-resolve.server";
 import type { LegalDocument } from "./legal.types";
 
-const slugSchema = z.enum(["impressum", "datenschutz"]);
-
 export const getLegalDocument = createServerFn({ method: "GET" })
-  .validator((data) => slugSchema.parse(data))
+  .validator((data) => z.enum(["impressum", "datenschutz"]).parse(data))
   .handler(async ({ data }): Promise<LegalDocument> => {
-    if (data === "impressum") return getImpressum();
-    return getDatenschutz();
+    const apiKey = process.env["ERECHT24_API_KEY"];
+    return resolveLegalDocument(data, apiKey);
   });
 
 export const getAllLegalDocuments = createServerFn({ method: "GET" }).handler(
-  async (): Promise<LegalDocument[]> => [getImpressum(), getDatenschutz()],
+  async (): Promise<LegalDocument[]> => {
+    const apiKey = process.env["ERECHT24_API_KEY"];
+    return Promise.all([
+      resolveLegalDocument("impressum", apiKey),
+      resolveLegalDocument("datenschutz", apiKey),
+    ]);
+  },
 );
